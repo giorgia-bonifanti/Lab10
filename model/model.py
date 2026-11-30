@@ -13,6 +13,33 @@ class Model:
         importo medio per bonifico >= threshold (euro)
         """
         # TODO
+        #notabene: prima di costruire il grafo, lo pulisco, altrimenti
+        #restano dentro fli archi della ricerca precedente!!
+        self.G.clear()
+        #carico tutte le filiali e costruisco la id_map
+        self._nodes=DAO.get_all_filiali()
+        if self._nodes is None:
+            return
+
+        self._id_map = {}
+        for filiale in self._nodes:
+            self._id_map[filiale.id] = filiale
+
+        #inserisco le filiali come nodi del grafo:
+        self.G.add_nodes_from(self._nodes)
+
+        #carico i collegamenti aggregati dal DB e aggiungo gli archi validi
+        self._edges = DAO.get_collegamenti()
+        if self._edges is None:
+            return
+
+        for c in self._edges:
+            importo_medio = c["somma_importi"] / c["num_bonifici"]
+            if importo_medio >= threshold:
+                f1 = self._id_map[c["f1"]]
+                f2 = self._id_map[c["f2"]]
+                self.G.add_edge(f1, f2, weight=importo_medio)
+
 
     def get_num_edges(self):
         """
@@ -20,6 +47,7 @@ class Model:
         :return: numero di edges del grafo
         """
         # TODO
+        return self.G.number_of_edges()
 
     def get_num_nodes(self):
         """
@@ -27,6 +55,7 @@ class Model:
         :return: numero di nodi del grafo
         """
         # TODO
+        return self.G.number_of_nodes()
 
     def get_all_edges(self):
         """
@@ -34,3 +63,4 @@ class Model:
         :return: gli edges del grafo con gli attributi (il weight)
         """
         # TODO
+        return list(self.G.edges(data=True))
